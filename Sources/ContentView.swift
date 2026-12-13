@@ -1,5 +1,6 @@
 import SwiftUI
 
+@MainActor
 struct ContentView: View {
     @State private var display = "0"
     @State private var currentNumber: Double = 0
@@ -9,7 +10,7 @@ struct ContentView: View {
     @State private var isEasterEggActive = false
     @State private var inputHistory = ""
 
-    let buttons: [[String]] = [
+    private let buttons: [[String]] = [
         ["⌫", "C", "%", "÷"],
         ["7", "8", "9", "×"],
         ["4", "5", "6", "-"],
@@ -18,63 +19,68 @@ struct ContentView: View {
     ]
 
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        GeometryReader { geometry in
+            let spacing: CGFloat = 12
+            let buttonDiameter = max(44, (geometry.size.width - spacing * 5) / 4)
 
-            VStack(spacing: 12) {
-                HStack {
-                    Image(systemName: "list.bullet")
-                        .font(.title2)
-                        .foregroundColor(.orange)
-                        .padding(10)
-                        .background(Color(white: 0.15))
-                        .clipShape(Circle())
+            ZStack {
+                Color.black.ignoresSafeArea()
+
+                VStack(spacing: spacing) {
+                    HStack {
+                        Image(systemName: "list.bullet")
+                            .font(.title2)
+                            .foregroundStyle(.orange)
+                            .padding(10)
+                            .background(Color(white: 0.15))
+                            .clipShape(Circle())
+                        Spacer()
+                        Image(systemName: "plus.forwardslash.minus")
+                            .font(.title2)
+                            .foregroundStyle(.orange)
+                            .padding(10)
+                            .background(Color(white: 0.15))
+                            .clipShape(Circle())
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 8)
+
                     Spacer()
-                    Image(systemName: "plus.forwardslash.minus")
-                        .font(.title2)
-                        .foregroundColor(.orange)
-                        .padding(10)
-                        .background(Color(white: 0.15))
-                        .clipShape(Circle())
-                }
-                .padding(.horizontal)
-                .padding(.top, 8)
 
-                Spacer()
+                    HStack {
+                        Spacer()
+                        Text(formattedDisplay)
+                            .font(.system(size: isEasterEggActive ? 54 : 80, weight: .light))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
+                            .padding(.horizontal, 24)
+                    }
+                    .padding(.bottom, 8)
 
-                HStack {
-                    Spacer()
-                    Text(formattedDisplay)
-                        .font(.system(size: isEasterEggActive ? 54 : 80, weight: .light))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.4)
-                        .padding(.horizontal, 24)
-                }
-                .padding(.bottom, 8)
-
-                ForEach(buttons, id: \.self) { row in
-                    HStack(spacing: 12) {
-                        ForEach(row, id: \.self) { item in
-                            Button(action: {
-                                buttonTapped(item)
-                            }) {
-                                Text(item)
-                                    .font(.system(size: 32, weight: .regular))
-                                    .frame(width: buttonSize(), height: buttonSize())
-                                    .background(buttonColor(item))
-                                    .foregroundColor(.white)
-                                    .clipShape(Circle())
+                    ForEach(buttons, id: \.self) { row in
+                        HStack(spacing: spacing) {
+                            ForEach(row, id: \.self) { item in
+                                Button {
+                                    buttonTapped(item)
+                                } label: {
+                                    Text(item)
+                                        .font(.system(size: 32, weight: .regular))
+                                        .frame(width: buttonDiameter, height: buttonDiameter)
+                                        .background(buttonColor(item))
+                                        .foregroundStyle(.white)
+                                        .clipShape(Circle())
+                                }
                             }
                         }
                     }
                 }
+                .padding(.bottom, 20)
             }
-            .padding(.bottom, 20)
         }
     }
 
-    var formattedDisplay: String {
+    private var formattedDisplay: String {
         if isEasterEggActive {
             return display
         }
@@ -90,12 +96,7 @@ struct ContentView: View {
         return display
     }
 
-    func buttonSize() -> CGFloat {
-        let screenWidth = UIScreen.main.bounds.width
-        return (screenWidth - 5 * 12) / 4
-    }
-
-    func buttonColor(_ item: String) -> Color {
+    private func buttonColor(_ item: String) -> Color {
         if ["÷", "×", "-", "+", "="].contains(item) {
             return .orange
         } else if ["⌫", "C", "%"].contains(item) {
@@ -105,8 +106,8 @@ struct ContentView: View {
         }
     }
 
-    func buttonTapped(_ item: String) {
-        if let _ = Int(item) {
+    private func buttonTapped(_ item: String) {
+        if Int(item) != nil {
             inputHistory.append(item)
             if inputHistory.count > 15 {
                 inputHistory.removeFirst()
@@ -190,14 +191,14 @@ struct ContentView: View {
         }
     }
 
-    func triggerEasterEgg(_ text: String) {
+    private func triggerEasterEgg(_ text: String) {
         isEasterEggActive = true
         display = text
         shouldResetDisplay = true
         inputHistory = ""
     }
 
-    func formatResult(_ val: Double) -> String {
+    private func formatResult(_ val: Double) -> String {
         if val.truncatingRemainder(dividingBy: 1) == 0 && abs(val) < 1e12 {
             return String(format: "%.0f", val)
         }
